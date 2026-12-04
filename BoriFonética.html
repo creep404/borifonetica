@@ -1,0 +1,746 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>BoriFonética</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Layout: sticky header, one scrolling view at a time, fixed bottom tab bar. Big tappable tiles, each tinted by its own hue. */
+:root {
+  --bg: #fff6e6;
+  --fg: #2a2150;
+  --muted: #6a628e;
+  --card: #ffffff;
+  --line: #ecdfc2;
+  --accent: #0f8f8a;
+  --accent-ink: #ffffff;
+  --good: #1f9d55;
+  --bad: #e5484d;
+  --tile-s: 88%;
+  --tile-l: 86%;
+  --tile-ink-l: 26%;
+  --tile-edge-l: 70%;
+  --font-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14213a;
+    --fg: #f6f0ff;
+    --muted: #b1b8d6;
+    --card: #1e2d4d;
+    --line: #2f4270;
+    --accent: #4fd1c5;
+    --accent-ink: #0b1e2e;
+    --good: #4cd68a;
+    --bad: #ff7b80;
+    --tile-s: 55%;
+    --tile-l: 27%;
+    --tile-ink-l: 88%;
+    --tile-edge-l: 40%;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14213a;
+  --fg: #f6f0ff;
+  --muted: #b1b8d6;
+  --card: #1e2d4d;
+  --line: #2f4270;
+  --accent: #4fd1c5;
+  --accent-ink: #0b1e2e;
+  --good: #4cd68a;
+  --bad: #ff7b80;
+  --tile-s: 55%;
+  --tile-l: 27%;
+  --tile-ink-l: 88%;
+  --tile-edge-l: 40%;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 104px;
+  -webkit-tap-highlight-color: transparent;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+  z-index: 10;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.top {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 14px 10px;
+  background: var(--bg);
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo {
+  display: grid; place-items: center;
+  width: 42px; height: 42px; border-radius: 14px;
+  background: hsl(350 85% 60%); color: #fff;
+  font-family: var(--font-display); font-weight: 700; font-size: 26px;
+  transform: rotate(-6deg);
+}
+.names { min-width: 0; }
+.tag { margin: 2px 0 0; font-size: 12.5px; line-height: 1.25; color: var(--muted); font-weight: 700; text-wrap: balance; }
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 25px;
+  letter-spacing: .01em;
+  text-wrap: balance;
+}
+.stars {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--card); border: 2px solid var(--line);
+  font-family: var(--font-display); font-weight: 600; font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.stars b { color: hsl(42 95% 50%); font-size: 22px; line-height: 1; }
+
+main { max-width: 640px; margin: 0 auto; }
+.view[hidden] { display: none; }
+.lead { margin: 4px 0 14px; color: var(--muted); font-weight: 700; }
+.note {
+  margin: 0 0 14px; padding: 10px 14px; border-radius: 14px;
+  background: var(--card); border: 2px dashed var(--bad); font-size: 15px;
+}
+
+/* tinted tiles */
+.tint {
+  background: hsl(var(--h) var(--tile-s) var(--tile-l));
+  color: hsl(var(--h) 60% var(--tile-ink-l));
+  border: 3px solid hsl(var(--h) var(--tile-s) var(--tile-edge-l));
+}
+
+/* segmented switch */
+.seg {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  padding: 5px; border-radius: 999px;
+  background: var(--card); border: 2px solid var(--line);
+  margin-bottom: 14px;
+}
+.seg button {
+  border: 0; border-radius: 999px; padding: 10px 8px;
+  background: transparent; font-weight: 800; color: var(--muted);
+}
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+/* detail card */
+.detail {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px;
+  align-items: center;
+  padding: 18px; border-radius: 28px;
+  margin-bottom: 16px;
+}
+.detail .big {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(60px, 21vw, 100px); line-height: 1;
+  grid-row: span 2;
+  min-width: 1.3em; text-align: center;
+}
+.detail .word { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.15; overflow-wrap: anywhere; }
+.detail .word .pic { font-size: 40px; vertical-align: -6px; margin-right: 6px; }
+.detail .say { font-size: 16px; opacity: .92; }
+.detail .say i { font-style: normal; font-weight: 800; }
+.detail .actions { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 20px; border-radius: 16px;
+  border: 0; font-weight: 800; font-size: 17px;
+  background: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 4px 0 rgba(0,0,0,.18);
+  transition: transform .08s;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
+.btn.alt { background: var(--card); color: var(--fg); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); }
+
+/* letter grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; }
+.tile {
+  aspect-ratio: 1; border-radius: 20px;
+  font-family: var(--font-display); font-weight: 700; font-size: 32px;
+  display: grid; place-items: center;
+  box-shadow: 0 4px 0 hsl(var(--h) var(--tile-s) var(--tile-edge-l));
+  transition: transform .08s;
+}
+.tile:active { transform: translateY(3px); box-shadow: none; }
+.tile[aria-pressed="true"] { outline: 4px solid var(--fg); outline-offset: 2px; }
+
+/* blend view */
+.picker { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px; margin-bottom: 4px; }
+.picker button {
+  flex: 0 0 auto; width: 58px; height: 58px; border-radius: 18px;
+  font-size: 30px; display: grid; place-items: center;
+  background: var(--card); border: 3px solid var(--line);
+}
+.picker button[aria-pressed="true"] { border-color: var(--accent); transform: translateY(-3px); }
+.stage { text-align: center; padding: 8px 0 4px; }
+.stage .pic { font-size: 84px; line-height: 1.1; }
+.sounds { display: grid; gap: 12px; margin: 14px 0; }
+.sounds .tile { font-size: clamp(36px, 12vw, 60px); border-radius: 26px; aspect-ratio: 3 / 4; min-width: 0; }
+.sounds .tile.on { transform: scale(1.08); outline: 4px solid var(--fg); outline-offset: 2px; }
+.blendword {
+  min-height: 48px; text-align: center;
+  font-family: var(--font-display); font-weight: 700; font-size: 38px;
+  letter-spacing: .04em; margin-bottom: 10px;
+}
+.center { display: flex; justify-content: center; }
+
+/* quiz */
+.qcard { text-align: center; padding: 20px 16px; border-radius: 28px; background: var(--card); border: 3px solid var(--line); }
+.qcard .pic { font-size: 96px; line-height: 1.1; }
+.qcard p { margin: 6px 0 12px; font-size: 19px; }
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.opts .tile { font-size: clamp(40px, 13vw, 60px); aspect-ratio: 1; border-radius: 24px; }
+.opts .tile.right { outline: 5px solid var(--good); outline-offset: 2px; }
+.opts .tile.wrong { animation: shake .35s; outline: 5px solid var(--bad); outline-offset: 2px; }
+.feedback { min-height: 30px; margin-top: 14px; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 22px; }
+.feedback.ok { color: var(--good); }
+.feedback.no { color: var(--bad); }
+@keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@keyframes pop { 50% { transform: scale(1.12); } }
+.pop { animation: pop .3s; }
+
+/* bottom tabs */
+nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--card); border-top: 2px solid var(--line);
+}
+nav button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px; border: 0; border-radius: 16px;
+  background: transparent; color: var(--muted);
+  font-weight: 800; font-size: 14px;
+}
+nav button .ic { font-family: var(--font-display); font-size: 22px; line-height: 1.1; font-weight: 700; }
+nav button[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+
+/* player bar, name and win boxes, confetti */
+.playerbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  max-width: 640px; margin: 0 auto 10px; font-size: 16px; color: var(--muted);
+}
+.playerbar b { color: var(--fg); font-family: var(--font-display); font-size: 19px; }
+.btn.small { min-height: 40px; padding: 6px 14px; font-size: 15px; border-radius: 14px; }
+.overlay {
+  position: fixed; inset: 0; z-index: 20;
+  display: grid; place-items: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(20, 12, 50, .62);
+}
+.modal {
+  width: min(420px, 100%);
+  padding: 26px 20px 22px; border-radius: 28px; text-align: center;
+  background: var(--card); color: var(--fg); border: 3px solid var(--line);
+}
+.modal h2 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1.15; text-wrap: balance; }
+.modal p { margin: 0; color: var(--muted); }
+.who { display: grid; gap: 12px; margin-top: 18px; }
+.who button {
+  min-height: 68px; border-radius: 22px;
+  font-family: var(--font-display); font-weight: 700; font-size: 28px;
+  box-shadow: 0 4px 0 hsl(var(--h) var(--tile-s) var(--tile-edge-l));
+}
+.who button:active { transform: translateY(3px); box-shadow: none; }
+.win h2 { font-size: 32px; margin-bottom: 18px; }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+
+<header class="top">
+  <div class="brand"><div class="logo" aria-hidden="true">B</div><div class="names"><h1>BoriFonética</h1><p class="tag">Módulo educativo de Fonética. Maestra: Ms. Bauzó</p></div></div>
+  <div class="stars" title="Estrellas ganadas"><b aria-hidden="true">★</b><span id="starN">0</span></div>
+</header>
+
+<main>
+  <div class="playerbar">
+    <span>Jugando: <b id="pname">—</b></span>
+    <button class="btn alt small" id="switch">Cambiar</button>
+  </div>
+  <section class="view" id="v-letras">
+    <p class="lead">Toca una ficha para escuchar cómo suena.</p>
+    <p class="note" id="novoice" hidden>Tu celular no tiene una voz en español instalada. Agrégala en los ajustes de voz del dispositivo para escuchar los sonidos bien.</p>
+    <div class="seg" role="group" aria-label="Tipo de sonido">
+      <button id="set-letras" aria-pressed="true">Letras</button>
+      <button id="set-parejas" aria-pressed="false">Parejas</button>
+    </div>
+    <div class="detail tint" id="detail" style="--h:350"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="view" id="v-mezclar" hidden>
+    <p class="lead">Toca cada sílaba y luego únelas para formar la palabra.</p>
+    <div class="picker" id="picker" role="group" aria-label="Escoge una palabra"></div>
+    <div class="stage"><div class="pic" id="bpic" aria-hidden="true"></div></div>
+    <div class="sounds" id="sounds"></div>
+    <div class="blendword" id="blendword" aria-live="polite"></div>
+    <div class="center"><button class="btn" id="blendBtn">¡Únelas!</button></div>
+  </section>
+
+  <section class="view" id="v-juego" hidden>
+    <p class="lead">Adivina con qué letra empieza cada palabra.</p>
+    <div class="qcard">
+      <div class="pic" id="qpic" aria-hidden="true"></div>
+      <p>¿Con qué sonido empieza?</p>
+      <button class="btn alt" id="qhear">Escuchar la palabra</button>
+    </div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback" id="fb" aria-live="polite"></div>
+  </section>
+</main>
+
+<nav aria-label="Secciones">
+  <button data-view="letras" aria-current="page"><span class="ic">Aa</span>Letras</button>
+  <button data-view="mezclar"><span class="ic">ma-sa</span>Mezclar</button>
+  <button data-view="juego"><span class="ic">?</span>Juego</button>
+</nav>
+
+<div class="overlay" id="who" role="dialog" aria-modal="true" aria-labelledby="whoT" hidden>
+  <div class="modal">
+    <h2 id="whoT">¿Quién va a jugar?</h2>
+    <p>Escoge tu nombre para empezar.</p>
+    <div class="who">
+      <button class="tint" style="--h:350" data-name="Ada Luz">Ada Luz</button>
+      <button class="tint" style="--h:200" data-name="Gabriela">Gabriela</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="win" role="dialog" aria-modal="true" aria-labelledby="winMsg" hidden>
+  <div class="modal win">
+    <h2 id="winMsg"></h2>
+    <button class="btn" id="again">Jugar otra vez</button>
+  </div>
+</div>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function () {
+  var HUES = [350, 28, 48, 140, 200, 270];
+
+  // [letra, sonido que se muestra, palabra, dibujo, nota, va en el medio, voz]
+  var LETRAS = [
+    ["a","a","avión","✈️"],
+    ["b","ba","bote","⛵"],
+    ["c","ca","casa","🏠","Antes de e o i, la c suena como s."],
+    ["d","da","dado","🎲"],
+    ["e","e","elefante","🐘"],
+    ["f","fa","foca","🦭"],
+    ["g","ga","gato","🐱"],
+    ["h",null,"helado","🍦","La h es muda: no suena.",false,"hache"],
+    ["i","i","isla","🏝️"],
+    ["j","ja","jirafa","🦒"],
+    ["k","ka","koala","🐨"],
+    ["l","la","luna","🌙"],
+    ["m","ma","mango","🥭"],
+    ["n","na","nube","☁️"],
+    ["ñ","ña","piña","🍍","La ñ va en el medio de piña.",true],
+    ["o","o","oso","🐻"],
+    ["p","pa","piragua","🍧"],
+    ["q","ke","queso","🧀","La q siempre va con u: que, qui."],
+    ["r","ra","ratón","🐭"],
+    ["s","sa","sol","☀️"],
+    ["t","ta","tambor","🥁"],
+    ["u","u","uva","🍇"],
+    ["v","ba","vaca","🐄","La v suena igual que la b."],
+    ["w","gua","wafle","🧇"],
+    ["x","ks","taxi","🚕","La x va en el medio de taxi y suena ks.",true,"kis"],
+    ["y","ya","yoyó","🪀"],
+    ["z","sa","zapato","👟","En Puerto Rico, la z suena como s."]
+  ].map(function (r) {
+    return { k: r[0], shown: r[1], word: r[2], pic: r[3], note: r[4] || "", mid: !!r[5], say: r[6] || r[1], pair: false };
+  });
+
+  var PAREJAS = [
+    ["ch","cha","chiringa","🪁"],
+    ["ll","ya","lluvia","🌧️","La ll suena como y."],
+    ["rr","rra","perro","🐶","La rr va en el medio, entre vocales.",true],
+    ["qu","ke","coquí","🐸","qu + e o i suena ke y ki.",true],
+    ["gu","gua","guagua","🚌"],
+    ["ce","se","cebolla","🧅","ce y ci suenan se y si."]
+  ].map(function (r) {
+    return { k: r[0], shown: r[1], word: r[2], pic: r[3], note: r[4] || "", mid: !!r[5], say: r[1], pair: true };
+  });
+
+  // [palabra, dibujo, sílabas]
+  var PALABRAS = [
+    ["casa","🏠",["ca","sa"]],
+    ["gato","🐱",["ga","to"]],
+    ["pato","🦆",["pa","to"]],
+    ["luna","🌙",["lu","na"]],
+    ["vaca","🐄",["va","ca"]],
+    ["mono","🐒",["mo","no"]],
+    ["oso","🐻",["o","so"]],
+    ["uva","🍇",["u","va"]],
+    ["guagua","🚌",["gua","gua"]],
+    ["coquí","🐸",["co","quí"]],
+    ["piña","🍍",["pi","ña"]],
+    ["chiringa","🪁",["chi","rin","ga"]]
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  /* ---------- voz ---------- */
+  var voice = null;
+  function pickVoice() {
+    try {
+      var vs = window.speechSynthesis.getVoices() || [];
+      var order = ["es-PR", "es-US", "es-MX", "es-419"];
+      var found = null;
+      for (var i = 0; i < order.length && !found; i++) {
+        for (var j = 0; j < vs.length; j++) {
+          if (vs[j].lang && vs[j].lang.replace("_", "-").toLowerCase() === order[i].toLowerCase()) { found = vs[j]; break; }
+        }
+      }
+      if (!found) {
+        for (var m = 0; m < vs.length; m++) {
+          if (vs[m].lang && vs[m].lang.toLowerCase().indexOf("es") === 0) { found = vs[m]; break; }
+        }
+      }
+      voice = found;
+      return vs.length;
+    } catch (e) { return 0; }
+  }
+  try {
+    if ("speechSynthesis" in window) {
+      pickVoice();
+      window.speechSynthesis.onvoiceschanged = pickVoice;
+      setTimeout(function () {
+        var n = pickVoice();
+        if (n > 0 && !voice) $("novoice").hidden = false;
+      }, 1500);
+    }
+  } catch (e) {}
+
+  function speak(text, rate) {
+    return new Promise(function (resolve) {
+      try {
+        if (!("speechSynthesis" in window)) return resolve();
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = "es-US"; }
+        u.rate = rate || 0.8;
+        u.pitch = 1.1;
+        u.onend = function () { resolve(); };
+        u.onerror = function () { resolve(); };
+        window.speechSynthesis.speak(u);
+        setTimeout(resolve, 3500);
+      } catch (e) { resolve(); }
+    });
+  }
+
+  /* ---------- estrellas ---------- */
+  var PLAYERS = ["Ada Luz", "Gabriela"];
+  var GOAL = 15;
+  var player = null;
+  var stars = 0;
+  function starKey() { return "suenaBoricuaEstrellas-" + player; }
+  function showStars() { $("starN").textContent = stars + "/" + GOAL; }
+  function saveStars() { try { if (player) localStorage.setItem(starKey(), String(stars)); } catch (e) {} }
+  function loadStars() {
+    stars = 0;
+    try { if (player) stars = parseInt(localStorage.getItem(starKey()) || "0", 10) || 0; } catch (e) {}
+    if (stars >= GOAL || stars < 0) stars = 0;
+  }
+  function focusFirst(box) { try { box.querySelector("button").focus(); } catch (e) {} }
+
+  function setPlayer(name) {
+    player = name;
+    try { sessionStorage.setItem("suenaBoricuaJugador", name); } catch (e) {}
+    loadStars(); showStars();
+    $("pname").textContent = name;
+    $("who").hidden = true;
+  }
+  function askPlayer() { $("who").hidden = false; focusFirst($("who")); }
+  function initPlayer() {
+    var saved = null;
+    try { saved = sessionStorage.getItem("suenaBoricuaJugador"); } catch (e) {}
+    if (saved && PLAYERS.indexOf(saved) >= 0) setPlayer(saved); else askPlayer();
+  }
+  document.querySelectorAll("#who [data-name]").forEach(function (b) {
+    b.addEventListener("click", function () { setPlayer(b.dataset.name); });
+  });
+  $("switch").onclick = askPlayer;
+
+  /* ---------- confeti ---------- */
+  var cv = $("confetti"), cx = cv.getContext("2d"), bits = [], raf = null, until = 0, CW = 0, CH = 0;
+  var CONF = ["#ff4d6d", "#ffb703", "#ffd60a", "#2ec4b6", "#4cc9f0", "#8a5cf6", "#ff8fab"];
+  function sizeConfetti() {
+    var dpr = window.devicePixelRatio || 1;
+    CW = window.innerWidth; CH = window.innerHeight;
+    cv.width = CW * dpr; cv.height = CH * dpr;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", function () { if (raf) sizeConfetti(); });
+  function spawnBits(n) {
+    for (var i = 0; i < n; i++) {
+      bits.push({
+        x: Math.random() * CW, y: -12 - Math.random() * CH * 0.25,
+        w: 6 + Math.random() * 6, h: 9 + Math.random() * 9,
+        vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3.5,
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3,
+        c: CONF[Math.floor(Math.random() * CONF.length)]
+      });
+    }
+  }
+  function tickConfetti() {
+    cx.clearRect(0, 0, CW, CH);
+    if (Date.now() < until) spawnBits(5);
+    for (var i = bits.length - 1; i >= 0; i--) {
+      var p = bits[i];
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vx *= 0.995;
+      if (p.y > CH + 24) { bits.splice(i, 1); continue; }
+      cx.save();
+      cx.translate(p.x, p.y); cx.rotate(p.rot);
+      cx.fillStyle = p.c;
+      cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      cx.restore();
+    }
+    if (bits.length || Date.now() < until) raf = requestAnimationFrame(tickConfetti);
+    else { raf = null; cx.clearRect(0, 0, CW, CH); }
+  }
+  function startConfetti() {
+    var calm = false;
+    try { calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    sizeConfetti();
+    spawnBits(calm ? 60 : 160);
+    until = Date.now() + (calm ? 600 : 6000);
+    if (!raf) raf = requestAnimationFrame(tickConfetti);
+  }
+  function stopConfetti() {
+    until = 0; bits = [];
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    cx.clearRect(0, 0, CW, CH);
+  }
+
+  /* ---------- victoria ---------- */
+  function showWin() {
+    $("winMsg").textContent = "Congratulations " + player + ", you win! Mami loves you!! 🥰";
+    $("win").hidden = false;
+    focusFirst($("win"));
+    startConfetti();
+  }
+  $("again").onclick = function () {
+    $("win").hidden = true;
+    stopConfetti();
+    stars = 0; saveStars(); showStars();
+    nextQuestion();
+  };
+  function addStar() {
+    stars += 1; showStars();
+    saveStars();
+    var el = document.querySelector(".stars");
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  }
+  showStars();
+
+  /* ---------- pestañas ---------- */
+  var navBtns = document.querySelectorAll("nav button");
+  function show(view) {
+    ["letras", "mezclar", "juego"].forEach(function (v) { $("v-" + v).hidden = v !== view; });
+    navBtns.forEach(function (b) {
+      if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+  }
+  navBtns.forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.view); }); });
+
+  /* ---------- letras ---------- */
+  var currentSet = LETRAS;
+  var selected = LETRAS[0];
+  function hueFor(i) { return HUES[i % HUES.length]; }
+
+  function renderDetail() {
+    var it = selected, i = currentSet.indexOf(it);
+    var d = $("detail");
+    d.style.setProperty("--h", hueFor(i < 0 ? 0 : i));
+    var big = it.pair ? it.k : it.k.toUpperCase() + it.k;
+    var line = it.shown === null
+      ? "La " + it.k + " no suena."
+      : (it.pair ? "" : "La ") + it.k + " suena <i>" + it.shown + "</i>";
+    if (it.shown === null) line = "";
+    var extra = it.note ? it.note : "";
+    d.innerHTML =
+      '<div class="big" aria-hidden="true">' + big + '</div>' +
+      '<div class="word"><span class="pic" aria-hidden="true">' + it.pic + '</span>' + it.word + '</div>' +
+      '<div class="say">' + line + (line && extra ? "<br>" : "") + extra + '</div>' +
+      '<div class="actions"><button class="btn" id="hearSound">Escuchar el sonido</button>' +
+      '<button class="btn alt" id="hearWord">Escuchar la palabra</button></div>';
+    $("hearSound").onclick = function () { speak(it.say, 0.7); };
+    $("hearWord").onclick = function () { speak(it.word, 0.8); };
+  }
+
+  function renderGrid() {
+    var g = $("grid");
+    g.innerHTML = "";
+    currentSet.forEach(function (it, i) {
+      var b = document.createElement("button");
+      b.className = "tile tint";
+      b.style.setProperty("--h", hueFor(i));
+      b.textContent = it.pair ? it.k : it.k.toUpperCase();
+      b.setAttribute("aria-label", it.k + " de " + it.word);
+      b.setAttribute("aria-pressed", it === selected ? "true" : "false");
+      b.addEventListener("click", function () {
+        selected = it;
+        renderDetail();
+        renderGrid();
+        speak(it.say, 0.7);
+      });
+      g.appendChild(b);
+    });
+  }
+
+  function setSet(pairs) {
+    currentSet = pairs ? PAREJAS : LETRAS;
+    selected = currentSet[0];
+    $("set-letras").setAttribute("aria-pressed", pairs ? "false" : "true");
+    $("set-parejas").setAttribute("aria-pressed", pairs ? "true" : "false");
+    renderDetail(); renderGrid();
+  }
+  $("set-letras").onclick = function () { setSet(false); };
+  $("set-parejas").onclick = function () { setSet(true); };
+  renderDetail(); renderGrid();
+
+  /* ---------- mezclar sílabas ---------- */
+  var current = PALABRAS[0], busy = false;
+
+  function renderPicker() {
+    var p = $("picker");
+    p.innerHTML = "";
+    PALABRAS.forEach(function (w) {
+      var b = document.createElement("button");
+      b.textContent = w[1];
+      b.setAttribute("aria-label", w[0]);
+      b.setAttribute("aria-pressed", w === current ? "true" : "false");
+      b.addEventListener("click", function () { if (busy) return; current = w; renderBlend(); renderPicker(); });
+      p.appendChild(b);
+    });
+  }
+
+  function renderBlend() {
+    $("bpic").textContent = current[1];
+    $("blendword").textContent = "";
+    var s = $("sounds");
+    s.innerHTML = "";
+    s.style.gridTemplateColumns = "repeat(" + current[2].length + ", minmax(0, 1fr))";
+    current[2].forEach(function (syl, i) {
+      var b = document.createElement("button");
+      b.className = "tile tint";
+      b.style.setProperty("--h", HUES[(i * 2 + current[0].length) % HUES.length]);
+      b.textContent = syl;
+      b.setAttribute("aria-label", "sílaba " + syl);
+      b.addEventListener("click", function () { if (!busy) speak(syl, 0.7); });
+      s.appendChild(b);
+    });
+  }
+
+  $("blendBtn").onclick = async function () {
+    if (busy) return;
+    busy = true;
+    var tiles = $("sounds").children;
+    $("blendword").textContent = "";
+    for (var i = 0; i < tiles.length; i++) {
+      tiles[i].classList.add("on");
+      await speak(current[2][i], 0.7);
+      tiles[i].classList.remove("on");
+      await sleep(120);
+    }
+    $("blendword").textContent = current[0];
+    await speak(current[0], 0.7);
+    busy = false;
+  };
+
+  renderPicker(); renderBlend();
+
+  /* ---------- juego ---------- */
+  var QPOOL = LETRAS.filter(function (l) { return !l.mid; });
+  var target = null, locked = false;
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function nextQuestion() {
+    locked = false;
+    var pool = QPOOL.filter(function (l) { return l !== target; });
+    target = pool[Math.floor(Math.random() * pool.length)];
+    var others = shuffle(QPOOL.filter(function (l) { return l !== target; })).slice(0, 2);
+    var opts = shuffle([target].concat(others));
+    $("qpic").textContent = target.pic;
+    $("fb").textContent = "";
+    $("fb").className = "feedback";
+    var o = $("opts");
+    o.innerHTML = "";
+    opts.forEach(function (l) {
+      var b = document.createElement("button");
+      b.className = "tile tint";
+      b.style.setProperty("--h", HUES[LETRAS.indexOf(l) % HUES.length]);
+      b.textContent = l.k.toUpperCase();
+      b.setAttribute("aria-label", "letra " + l.k);
+      b.addEventListener("click", function () { answer(l, b); });
+      o.appendChild(b);
+    });
+  }
+
+  async function answer(l, btn) {
+    if (locked) return;
+    var fb = $("fb");
+    if (l === target) {
+      locked = true;
+      btn.classList.add("right");
+      fb.className = "feedback ok";
+      fb.textContent = "¡Sí! " + target.word + " empieza con " + target.k.toUpperCase() + ".";
+      addStar();
+      if (stars >= GOAL) { await sleep(500); showWin(); return; }
+      await speak(target.word + ", empieza con " + target.say, 0.8);
+      await sleep(500);
+      nextQuestion();
+    } else {
+      btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong");
+      fb.className = "feedback no";
+      fb.textContent = "Casi. Escucha e inténtalo otra vez.";
+      speak(target.word, 0.7);
+    }
+  }
+
+  $("qhear").onclick = function () { if (target) speak(target.word, 0.7); };
+  nextQuestion();
+  initPlayer();
+})();
+</script>
+
+</body></html>
